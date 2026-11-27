@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traditional Boat to Hydrodynamic Test-Tank — 3D Engineering Presentation (IKS)</title>
+  <!-- Tailwind CSS for crisp glassmorphism UI & layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #070b14;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* SVG overlay for crisp 3D callout leader lines */
+    #leader-svg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    /* 3D Floating Callout Badges */
+    #callouts-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+    .callout-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 17, 32, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 12px rgba(56, 189, 248, 0.18);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      transition: opacity 0.35s ease, transform 0.12s ease-out;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: 0.01em;
+    }
+    .callout-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .callout-badge.accent-gold {
+      border-color: rgba(251, 191, 36, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 191, 36, 0.22);
+    }
+    .callout-badge.accent-green {
+      border-color: rgba(52, 211, 153, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(52, 211, 153, 0.22);
+    }
+    .callout-badge.accent-red {
+      border-color: rgba(248, 113, 113, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(248, 113, 113, 0.22);
+    }
+    .callout-badge.accent-amber {
+      border-color: rgba(251, 146, 60, 0.65);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 146, 60, 0.22);
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: rgba(9, 15, 28, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom range scrubber */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.25);
+      height: 6px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Hide UI class for clean video screen recording */
+    body.ui-hidden .hideable-ui {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(10px);
+    }
+    .hideable-ui {
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+  </style>
+  <!-- QRCode.js CDN for crisp scannable QR code generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- SVG Layer for Leader Lines connecting 3D points to 2D labels -->
+  <svg id="leader-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <!-- 3D Projected Floating Callouts Container -->
+  <div id="callouts-layer"></div>
+
+  <!-- Top Header Banner (Title & IKS Crest) -->
+  <header class="hideable-ui fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto max-w-3xl">
+      <!-- IKS Lotus & Helm Emblem SVG -->
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400/20 to-sky-500/20 border border-amber-400/40 flex items-center justify-center flex-shrink-0">
+        <svg class="w-6 h-6 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 3C9.5 7 9.5 11 12 14C14.5 11 14.5 7 12 3Z" fill="currentColor" fill-opacity="0.25"/>
+          <path d="M6 8C5.5 11.5 7.5 14 11 15C9.5 12 8 9.5 6 8Z"/>
+          <path d="M18 8C18.5 11.5 16.5 14 13 15C14.5 12 16 9.5 18 8Z"/>
+          <path d="M3 17C7 19.5 17 19.5 21 17" stroke-linecap="round"/>
+          <path d="M5 20.5C9 22 15 22 19 20.5" stroke-linecap="round" stroke-opacity="0.6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30">IKS Concept Model</span>
+          <span id="scene-badge" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">Scene 1 / 6 • Overview</span>
+        </div>
+        <h1 class="text-sm sm:text-base font-bold text-white leading-tight mt-1">
+          Traditional Boat to Hydrodynamic Test-Tank: A Concept-Based Working Model
+        </h1>
+        <p class="text-[11px] text-slate-300 hidden sm:block">
+          From India's Ancient Maritime Wisdom to Modern Marine Engineering
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Right Utility Controls -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btn-open-qr" title="Generate Scannable QR Code for Poster / Mobile Access" class="glass-panel hover:bg-slate-800/90 text-emerald-300 text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer border-emerald-400/40">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h6v6H3V4zm12 0h6v6h-6V4zM3 14h6v6H3v-6zm12 0h3v3h-3v-3zm3 3h3v3h-3v-3zm-3 3h3v3h-3v-3zm3-6h3v3h-3v-3z" />
+        </svg>
+        <span>QR Code</span>
+      </button>
+      <button id="btn-reset-cam" title="Reset Camera to Automated Choreography" class="glass-panel hover:bg-slate-800/90 text-slate-200 text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden md:inline">Auto Camera</span>
+      </button>
+      <button id="btn-toggle-ui" title="Hide UI Controls for Clean Video Screen Recording (Shortcut: H)" class="glass-panel hover:bg-slate-800/90 text-slate-200 text-xs font-semibold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition cursor-pointer border-sky-400/30">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+        <span>Hide UI for Screen Recording</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Restore UI Pill (Visible ONLY when UI is hidden) -->
+  <button id="btn-restore-ui" class="fixed top-4 right-4 z-30 glass-panel px-3 py-1.5 rounded-full text-xs font-semibold text-slate-200 hover:text-white opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-1.5 cursor-pointer">
+    <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+    Show Controls (H)
+  </button>
+
+  <!-- Always-Accessible Corner Scannable QR Code Widget (Click to enlarge or download PNG) -->
+  <div id="corner-qr-widget" title="Scan with phone camera or click to customize & download QR PNG" class="fixed bottom-32 sm:bottom-28 left-4 z-20 glass-panel rounded-2xl p-2.5 border border-sky-400/40 shadow-2xl cursor-pointer hover:scale-105 transition-transform duration-200 flex flex-col items-center">
+    <div class="bg-white p-1.5 rounded-xl shadow-inner">
+      <div id="corner-qrcode-box"></div>
+    </div>
+    <span class="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-sky-300">Scan 3D Model</span>
+  </div>
+
+  <!-- Scannable QR Code Modal for Poster & Mobile Access -->
+  <div id="qr-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-sky-400/35 shadow-2xl relative">
+      <button id="btn-close-qr" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer" title="Close">
+        ✕
+      </button>
+
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Scan & View 3D Model</span>
+      </div>
+      <h2 class="text-base font-bold text-white">Scannable QR Code for Poster</h2>
+      <p class="text-xs text-slate-300 mt-1">
+        Scan with any smartphone camera to launch the interactive 3D Hydrodynamic Test-Tank presentation, or download the printable QR badge for your poster.
+      </p>
+
+      <!-- Crisp High-Contrast QR Box -->
+      <div class="mt-4 flex flex-col items-center justify-center bg-white rounded-2xl p-5 shadow-inner border-4 border-sky-400/30">
+        <div id="qrcode-container" class="flex items-center justify-center"></div>
+        <div class="mt-3 text-center">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-900">IKS Hydrodynamic Test-Tank 3D</div>
+          <div class="text-[10px] font-medium text-slate-500">Scan to Explore Working Model</div>
+        </div>
+      </div>
+
+      <!-- Editable Target URL Input (Defaults to current page URL; supports custom hosted URL) -->
+      <div class="mt-4">
+        <label for="qr-url-input" class="block text-[11px] font-semibold text-slate-300 mb-1">Target Link (Auto-detected or paste hosted link):</label>
+        <div class="flex gap-2">
+          <input id="qr-url-input" type="text" class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-sky-300 focus:outline-none focus:border-sky-400 select-all" />
+          <button id="btn-copy-url" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-600/60 transition cursor-pointer flex-shrink-0">
+            Copy
+          </button>
+        </div>
+        <p id="copy-feedback" class="text-[11px] text-emerald-400 mt-1 hidden">✓ Link copied to clipboard!</p>
+      </div>
+
+      <!-- Download Printable PNG Poster Badge Button -->
+      <div class="mt-4 flex gap-2.5">
+        <button id="btn-download-qr" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-bold text-xs shadow-lg transition cursor-pointer flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          <span>Download Printable QR PNG</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scene 5 Live Digital Telemetry HUD (Matches Poster "Live Test Results" Table) -->
+  <aside id="telemetry-hud" class="fixed top-24 right-4 z-20 w-80 sm:w-96 glass-panel rounded-2xl p-4 transition-all duration-500 opacity-0 translate-x-6 pointer-events-none">
+    <div class="flex items-center justify-between border-b border-slate-700/70 pb-2.5 mb-3">
+      <div class="flex items-center gap-2">
+        <span id="telemetry-led" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]"></span>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-100">Live Test Results • Load Cell DAQ</h2>
+      </div>
+      <span id="run-indicator" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">RUN A: TRADITIONAL</span>
+    </div>
+
+    <!-- Live Readout Banner -->
+    <div class="grid grid-cols-2 gap-2.5 mb-3">
+      <div class="bg-slate-900/80 border border-slate-700/60 rounded-xl p-2.5">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Carriage Velocity</div>
+        <div class="mono-num text-lg font-bold text-sky-400 mt-0.5"><span id="hud-speed">0.10</span> <span class="text-xs font-normal text-slate-400">m/s</span></div>
+      </div>
+      <div id="hud-drag-card" class="bg-slate-900/80 border border-amber-500/40 rounded-xl p-2.5 transition-colors duration-300">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Measured Drag Force</div>
+        <div id="hud-drag" class="mono-num text-lg font-bold text-amber-400 mt-0.5">0.36 <span class="text-xs font-normal text-slate-400">N</span></div>
+      </div>
+    </div>
+
+    <!-- Poster Comparison Data Table -->
+    <div class="overflow-hidden rounded-xl border border-slate-700/70 bg-slate-950/60">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-800/80 text-slate-300 border-b border-slate-700/70">
+            <th class="py-2 px-3 font-semibold">Parameter</th>
+            <th id="col-trad" class="py-2 px-3 font-semibold text-amber-300 bg-amber-500/10">Traditional</th>
+            <th id="col-mod" class="py-2 px-3 font-semibold text-emerald-300">Modern</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/80 mono-num text-[12px]">
+          <tr>
+            <td class="py-2 px-3 font-sans text-slate-300">Speed (m/s)</td>
+            <td id="cell-trad-speed" class="py-2 px-3 text-amber-200 bg-amber-500/10 font-semibold">0.10</td>
+            <td id="cell-mod-speed" class="py-2 px-3 text-emerald-200">0.10</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-sans text-slate-300">Drag Force (N)</td>
+            <td id="cell-trad-drag" class="py-2 px-3 text-amber-300 bg-amber-500/10 font-bold">0.36</td>
+            <td id="cell-mod-drag" class="py-2 px-3 text-emerald-300 font-bold">0.22</td>
+          </tr>
+          <tr>
+            <td class="py-2 px-3 font-sans text-slate-300">Resistance</td>
+            <td id="cell-trad-res" class="py-2 px-3 font-sans font-semibold text-amber-400 bg-amber-500/10">Higher</td>
+            <td id="cell-mod-res" class="py-2 px-3 font-sans font-semibold text-emerald-400">Lower (-39%)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+      <span>Flow Regime: <strong id="hud-flow-regime" class="text-amber-300">Turbulent Wake</strong></span>
+      <span>CFD Particle Visualizer: <strong class="text-sky-400">ON</strong></span>
+    </div>
+  </aside>
+
+  <!-- Scene 6 Summary Badges Overlay (Bottom-side framing around hero shot) -->
+  <div id="scene6-banner" class="fixed top-24 left-4 z-20 w-72 sm:w-80 glass-panel rounded-2xl p-4 transition-all duration-500 opacity-0 -translate-x-6 pointer-events-none">
+    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">National Alignment & Vision</div>
+    <h3 class="text-sm font-bold text-white mb-2.5">Sustainability & Maritime Impact</h3>
+    <ul class="space-y-1.5 text-xs text-slate-200">
+      <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Sagarmala Programme</li>
+      <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Maritime India Vision 2030</li>
+      <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Indigenous Shipbuilding in India</li>
+      <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Green & Fuel-Efficient Vessels</li>
+      <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Blue Economy & Coastal Growth</li>
+    </ul>
+  </div>
+
+  <!-- Bottom Subtitle & Presentation Controller Stack -->
+  <footer class="fixed bottom-4 left-4 right-4 z-20 flex flex-col items-center gap-2.5 pointer-events-none">
+    <!-- Crisp High-Contrast Presentation Subtitle Box (Remains visible even when controls are hidden for clean video recording!) -->
+    <div id="subtitle-container" class="glass-panel rounded-2xl px-5 py-3.5 max-w-4xl w-full text-center border-slate-600/40 shadow-2xl transition-all duration-300">
+      <div class="flex items-center justify-center gap-2 mb-1">
+        <span id="subtitle-scene-title" class="text-[11px] font-bold uppercase tracking-widest text-sky-400">Scene 1 • Title & Overview</span>
+        <span class="text-slate-600">•</span>
+        <span id="subtitle-timer" class="mono-num text-[11px] text-slate-400">00:00 / 01:12</span>
+      </div>
+      <p id="subtitle-text" class="text-sm sm:text-base md:text-[17px] font-medium text-white leading-snug">
+        From India's Ancient Maritime Wisdom to Modern Marine Engineering: Exploring how traditional shipbuilding inspires modern hydrodynamic testing.
+      </p>
+    </div>
+
+    <!-- Playback Scrubber & Scene Skip Controls (Hidden when "Hide UI" is toggled) -->
+    <div class="hideable-ui glass-panel rounded-2xl px-4 py-2.5 max-w-4xl w-full pointer-events-auto flex flex-col gap-2">
+      <!-- Timeline Scrubber Row -->
+      <div class="flex items-center gap-3">
+        <button id="btn-play-pause" class="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center font-bold transition cursor-pointer flex-shrink-0 shadow-lg shadow-sky-500/25" title="Play / Pause (Space)">
+          <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+          </svg>
+          <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+
+        <input id="timeline-scrubber" type="range" min="0" max="72" step="0.05" value="0" class="flex-1" />
+
+        <div class="mono-num text-xs text-slate-300 w-24 text-right flex-shrink-0">
+          <span id="time-current">00:00</span> / <span>01:12</span>
+        </div>
+      </div>
+
+      <!-- 6 Scene Quick-Jump Pills -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+        <button data-scene="0" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-sky-500/25 text-sky-200 border border-sky-400/50 truncate transition cursor-pointer">
+          1. Overview
+        </button>
+        <button data-scene="1" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer">
+          2. IKS Heritage
+        </button>
+        <button data-scene="2" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer">
+          3. Forces
+        </button>
+        <button data-scene="3" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer">
+          4. Cross-Sections
+        </button>
+        <button data-scene="4" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer">
+          5. Towing Test
+        </button>
+        <button data-scene="5" class="scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer">
+          6. Engineering
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Three.js & OrbitControls via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    /**
+     * ============================================================================
+     * TRADITIONAL BOAT TO HYDRODYNAMIC TEST-TANK: 3D ENGINEERING PRESENTATION
+     * Self-contained Three.js 60fps simulation with automated camera choreography,
+     * 3D projected callout badges with SVG leader lines, animated water surface,
+     * CFD flow particles, force vectors, and hull cross-section morphing.
+     * ============================================================================
+     */
+    (function () {
+      'use strict';
+
+      // --- 1. STORYBOARD CONFIGURATION (72 Seconds Total across 6 Scenes) ---
+      const TOTAL_DURATION = 72.0;
+      const SCENES = [
+        {
+          id: 0,
+          start: 0,
+          end: 10,
+          shortName: '1. Overview',
+          badge: 'Scene 1 / 6 • Overview',
+          title: 'Scene 1 • Title & Overview',
+          subtitle: "From India's Ancient Maritime Wisdom to Modern Marine Engineering: Exploring how traditional shipbuilding inspires modern hydrodynamic testing."
+        },
+        {
+          id: 1,
+          start: 10,
+          end: 20,
+          shortName: '2. IKS Heritage',
+          badge: 'Scene 2 / 6 • Maritime Heritage',
+          title: 'Scene 2 • Journey Through Time — Indian Maritime Heritage',
+          subtitle: "Starting from the ancient Lothal Dockyard (2400 BCE) and stitched-plank vessels, Indian maritime design evolved through centuries into modern naval engineering."
+        },
+        {
+          id: 2,
+          start: 20,
+          end: 32,
+          shortName: '3. Forces',
+          badge: 'Scene 3 / 6 • Scientific Principles',
+          title: 'Scene 3 • Scientific Principles in Action',
+          subtitle: "Four core hydrodynamic principles govern every vessel: Buoyancy, Stability, Wave Formation, and Drag Force."
+        },
+        {
+          id: 3,
+          start: 32,
+          end: 44,
+          shortName: '4. Cross-Sections',
+          badge: 'Scene 4 / 6 • Hull Evolution',
+          title: 'Scene 4 • Hull Cross-Section & Design Evolution',
+          subtitle: "Optimizing hull geometry from a traditional U-shape to a V-shape and streamlined profile drastically reduces water resistance."
+        },
+        {
+          id: 4,
+          start: 44,
+          end: 60,
+          shortName: '5. Towing Test',
+          badge: 'Scene 5 / 6 • Live Hydrodynamic Test',
+          title: 'Scene 5 • Live Hydrodynamic Towing Test & Flow Comparison',
+          subtitle: "At an identical towing speed of 0.10 m/s, the streamlined hull cuts drag force from 0.36 N down to 0.22 N—a ~39% reduction in resistance."
+        },
+        {
+          id: 5,
+          start: 60,
+          end: 72,
+          shortName: '6. Engineering',
+          badge: 'Scene 6 / 6 • Multidisciplinary IKS',
+          title: 'Scene 6 • Multidisciplinary Engineering & National Relevance',
+          subtitle: "Integrating Mechanical, Electrical, Electronics, Civil, Marine, and AI engineering—supporting India's Sagarmala Programme, Maritime India Vision 2030, and Green Shipbuilding."
+        }
+      ];
+
+      // Playback & Camera State
+      let currentTime = 0;
+      let isPlaying = true;
+      let manualCameraOverride = false;
+      let lastFrameTime = performance.now();
+
+      // --- 2. SCENE, RENDERER & STUDIO LIGHTING SETUP ---
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x09101f);
+      scene.fog = new THREE.FogExp2(0x09101f, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+      camera.position.set(0, 4.8, 12.2);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.minDistance = 2.5;
+      controls.maxDistance = 22;
+      controls.target.set(0, 1.5, 0);
+
+      // Detect user interaction on OrbitControls so manual inspect doesn't fight camera
+      controls.addEventListener('start', () => {
+        manualCameraOverride = true;
+      });
+
+      // Studio Three-Point + Overhead Lab Lighting
+      const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x1e293b, 0.55);
+      scene.add(hemiLight);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      keyLight.position.set(7, 13, 8);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 1;
+      keyLight.shadow.camera.far = 35;
+      const d = 9;
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+      rimLight.position.set(-8, 7, -7);
+      scene.add(rimLight);
+
+      const warmAccent = new THREE.PointLight(0xfbbf24, 0.65, 16);
+      warmAccent.position.set(-4.5, 4.2, 3.5);
+      scene.add(warmAccent);
+
+      // --- 3. PROCEDURAL TEXTURES (TEAK WOOD, COMPOSITE, LABORATORY FLOOR) ---
+      function createTeakTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#8b4513';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Wood grain lines
+        for (let y = 0; y < 512; y += 2) {
+          const wave = Math.sin(y * 0.04) * 14;
+          ctx.fillStyle = y % 6 === 0 ? 'rgba(45, 18, 4, 0.32)' : 'rgba(185, 110, 48, 0.18)';
+          ctx.fillRect(0, y, 512, 1.5);
+          ctx.fillRect(wave, y, 240, 1);
+        }
+        // Plank seams & stitched-plank lashings
+        for (let p = 0; p < 512; p += 64) {
+          ctx.fillStyle = '#3b1806';
+          ctx.fillRect(0, p, 512, 3);
+          // Stitched coir rope cross-stitches along plank joints
+          ctx.strokeStyle = '#e6c280';
+          ctx.lineWidth = 2.2;
+          for (let x = 16; x < 512; x += 36) {
+            ctx.beginPath();
+            ctx.moveTo(x - 6, p - 5);
+            ctx.lineTo(x + 6, p + 5);
+            ctx.moveTo(x + 6, p - 5);
+            ctx.lineTo(x - 6, p + 5);
+            ctx.stroke();
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function createGridFloorTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0b1324';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i <= 512; i += 64) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i, 512);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(0, i);
+          ctx.lineTo(512, i);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        return tex;
+      }
+
+      const teakTexture = createTeakTexture();
+      const floorTexture = createGridFloorTexture();
+
+      // Studio Laboratory Floor
+      const floorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshStandardMaterial({
+          map: floorTexture,
+          roughness: 0.75,
+          metalness: 0.2
+        })
+      );
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.position.y = -0.01;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      // --- 4. HYDRODYNAMIC TEST-TANK & LABORATORY BASE ---
+      const TANK_LENGTH = 8.4; // X: -4.2 to +4.2
+      const TANK_HEIGHT = 2.2; // Y: 0.45 to 2.65
+      const TANK_WIDTH = 2.6;  // Z: -1.3 to +1.3
+      const WATER_LEVEL = 1.85; // World Y of water surface
+
+      const tankGroup = new THREE.Group();
+      scene.add(tankGroup);
+
+      // Wooden & Brushed Aluminum Laboratory Plinth Base (Matches poster base)
+      const woodBaseMat = new THREE.MeshStandardMaterial({
+        map: teakTexture,
+        color: 0xb97a45,
+        roughness: 0.55,
+        metalness: 0.1
+      });
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(TANK_LENGTH + 0.9, 0.45, TANK_WIDTH + 0.9), woodBaseMat);
+      plinth.position.y = 0.225;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      tankGroup.add(plinth);
+
+      // LED trim strip around plinth
+      const ledTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(TANK_LENGTH + 0.94, 0.04, TANK_WIDTH + 0.94),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 })
+      );
+      ledTrim.position.y = 0.44;
+      tankGroup.add(ledTrim);
+
+      // Decorative Riverbed Pebbles at Bottom of Tank
+      const pebbleGroup = new THREE.Group();
+      const pebbleGeo = new THREE.DodecahedronGeometry(0.08, 1);
+      const pebbleColors = [0x3b82f6, 0x64748b, 0x94a3b8, 0x0ea5e9, 0xe2e8f0];
+      const pebbleMats = pebbleColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 }));
+      for (let i = 0; i < 190; i++) {
+        const px = (Math.random() - 0.5) * (TANK_LENGTH - 0.35);
+        const pz = (Math.random() - 0.5) * (TANK_WIDTH - 0.35);
+        const pMesh = new THREE.Mesh(pebbleGeo, pebbleMats[i % pebbleMats.length]);
+        pMesh.position.set(px, 0.51 + Math.random() * 0.04, pz);
+        pMesh.scale.set(1 + Math.random() * 0.8, 0.55, 1 + Math.random() * 0.8);
+        pMesh.rotation.y = Math.random() * Math.PI;
+        pebbleGroup.add(pMesh);
+      }
+      tankGroup.add(pebbleGroup);
+
+      // Tank Corner Aluminum Extrusion Posts & Frame
+      const aluMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.82, roughness: 0.25 });
+      const darkAluMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.35 });
+
+      const postGeo = new THREE.BoxGeometry(0.11, TANK_HEIGHT + 0.85, 0.11);
+      [
+        [-TANK_LENGTH / 2, -TANK_WIDTH / 2],
+        [TANK_LENGTH / 2, -TANK_WIDTH / 2],
+        [-TANK_LENGTH / 2, TANK_WIDTH / 2],
+        [TANK_LENGTH / 2, TANK_WIDTH / 2]
+      ].forEach(([x, z]) => {
+        const post = new THREE.Mesh(postGeo, aluMat);
+        post.position.set(x, 0.45 + (TANK_HEIGHT + 0.85) / 2, z);
+        post.castShadow = true;
+        tankGroup.add(post);
+      });
+
+      // Transparent Acrylic/Glass Walls
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.08,
+        metalness: 0.05,
+        transmission: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(TANK_LENGTH, TANK_HEIGHT), glassMat);
+      frontGlass.position.set(0, 0.45 + TANK_HEIGHT / 2, TANK_WIDTH / 2);
+      tankGroup.add(frontGlass);
+
+      const backGlass = new THREE.Mesh(new THREE.PlaneGeometry(TANK_LENGTH, TANK_HEIGHT), glassMat);
+      backGlass.position.set(0, 0.45 + TANK_HEIGHT / 2, -TANK_WIDTH / 2);
+      tankGroup.add(backGlass);
+
+      const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(TANK_WIDTH, TANK_HEIGHT), glassMat);
+      leftGlass.rotation.y = Math.PI / 2;
+      leftGlass.position.set(-TANK_LENGTH / 2, 0.45 + TANK_HEIGHT / 2, 0);
+      tankGroup.add(leftGlass);
+
+      const rightGlass = new THREE.Mesh(new THREE.PlaneGeometry(TANK_WIDTH, TANK_HEIGHT), glassMat);
+      rightGlass.rotation.y = Math.PI / 2;
+      rightGlass.position.set(TANK_LENGTH / 2, 0.45 + TANK_HEIGHT / 2, 0);
+      tankGroup.add(rightGlass);
+
+      // Animated Dynamic Water Surface Mesh + Translucent Water Volume
+      const waterSegX = 96;
+      const waterSegZ = 32;
+      const waterSurfaceGeo = new THREE.PlaneGeometry(TANK_LENGTH - 0.06, TANK_WIDTH - 0.06, waterSegX, waterSegZ);
+      waterSurfaceGeo.rotateX(-Math.PI / 2);
+      const waterBasePositions = Float32Array.from(waterSurfaceGeo.attributes.position.array);
+
+      const waterSurfaceMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0ea5e9,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.22,
+        transparent: true,
+        opacity: 0.62,
+        roughness: 0.12,
+        metalness: 0.1,
+        side: THREE.DoubleSide
+      });
+      const waterSurfaceMesh = new THREE.Mesh(waterSurfaceGeo, waterSurfaceMat);
+      waterSurfaceMesh.position.y = WATER_LEVEL;
+      tankGroup.add(waterSurfaceMesh);
+
+      // Submerged Water Volume Tint
+      const waterBodyHeight = WATER_LEVEL - 0.48;
+      const waterVolume = new THREE.Mesh(
+        new THREE.BoxGeometry(TANK_LENGTH - 0.08, waterBodyHeight, TANK_WIDTH - 0.08),
+        new THREE.MeshBasicMaterial({
+          color: 0x0284c7,
+          transparent: true,
+          opacity: 0.18,
+          depthWrite: false
+        })
+      );
+      waterVolume.position.y = 0.48 + waterBodyHeight / 2;
+      tankGroup.add(waterVolume);
+
+      // --- 5. OVERHEAD TOWING CARRIAGE SYSTEM & LOAD CELL ---
+      const RAIL_Y = 3.25;
+      const railGeo = new THREE.BoxGeometry(TANK_LENGTH + 0.2, 0.12, 0.12);
+      const frontRail = new THREE.Mesh(railGeo, aluMat);
+      frontRail.position.set(0, RAIL_Y, TANK_WIDTH / 2);
+      tankGroup.add(frontRail);
+
+      const backRail = new THREE.Mesh(railGeo, aluMat);
+      backRail.position.set(0, RAIL_Y, -TANK_WIDTH / 2);
+      tankGroup.add(backRail);
+
+      // Drive Belt / Lead Screw along the back rail
+      const leadScrew = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, TANK_LENGTH, 12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+      );
+      leadScrew.rotation.z = Math.PI / 2;
+      leadScrew.position.set(0, RAIL_Y + 0.12, -TANK_WIDTH / 2 + 0.12);
+      tankGroup.add(leadScrew);
+
+      // Stepper Motor mounted at right end of rail
+      const motorUnit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.42), darkAluMat);
+      motorUnit.position.set(TANK_LENGTH / 2 - 0.15, RAIL_Y + 0.18, -TANK_WIDTH / 2 + 0.12);
+      tankGroup.add(motorUnit);
+
+      // Moving Towing Carriage Assembly
+      const carriageGroup = new THREE.Group();
+      carriageGroup.position.set(0, RAIL_Y, 0);
+      scene.add(carriageGroup);
+
+      // Cross-gantry bridge spanning front and back rails
+      const gantryBridge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, TANK_WIDTH + 0.28), aluMat);
+      gantryBridge.castShadow = true;
+      carriageGroup.add(gantryBridge);
+
+      // Wheel blocks riding on rails
+      [-TANK_WIDTH / 2, TANK_WIDTH / 2].forEach(zPos => {
+        const block = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.22), darkAluMat);
+        block.position.set(0, 0, zPos);
+        carriageGroup.add(block);
+      });
+
+      // Carriage Controller & Encoder Box on top
+      const controllerBox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.34, 0.48), darkAluMat);
+      controllerBox.position.set(0, 0.24, 0);
+      carriageGroup.add(controllerBox);
+
+      // Status LED Ring on Carriage
+      const carriageLedMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 1.2
+      });
+      const carriageLed = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.05, 0.5), carriageLedMat);
+      carriageLed.position.set(0, 0.38, 0);
+      carriageGroup.add(carriageLed);
+
+      // Load Cell (Drag Force Strain-Gauge Sensor) beneath carriage
+      const loadCellMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.65,
+        metalness: 0.7,
+        roughness: 0.25
+      });
+      const loadCellMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.24), loadCellMat);
+      loadCellMesh.position.set(0, -0.22, 0);
+      carriageGroup.add(loadCellMesh);
+
+      // Vertical Towing Strut connecting Load Cell down to Hull Mount
+      const towingStrut = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 1.15, 16),
+        aluMat
+      );
+      towingStrut.position.set(0, -0.88, 0);
+      carriageGroup.add(towingStrut);
+
+      // --- 6. DETAILED 3D BOAT HULL BUILDERS ---
+      /**
+       * Builds Parametric Hull Geometry from station cross-sections:
+       * type = 'traditional' (U-shaped stitched-plank), 'vshape' (deadrise), or 'streamlined' (sleek modern)
+       */
+      function createHullGeometry(type, length = 2.35, maxBeam = 0.66, depth = 0.44) {
+        const numStations = 36;
+        const numProfilePts = 20;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i <= numStations; i++) {
+          const u = i / numStations; // 0 = stern (-X), 1 = bow (+X)
+          const x = (u - 0.5) * length;
+
+          // Longitudinal beam & sheer profile
+          let beamFactor, keelRise, sheerRise;
+          if (type === 'traditional') {
+            // Bluff, rounded U-shaped ancient vessel with upturned bow & stern
+            beamFactor = Math.sin(Math.pow(u, 0.85) * Math.PI);
+            beamFactor = Math.pow(beamFactor, 0.52);
+            keelRise = Math.pow(Math.abs(u - 0.5) * 2, 2.6) * (depth * 0.78);
+            sheerRise = Math.pow(Math.abs(u - 0.5) * 2, 2.2) * (depth * 0.45);
+          } else if (type === 'vshape') {
+            // Intermediate V-shaped hull
+            beamFactor = u < 0.35
+              ? 0.65 + 0.35 * Math.sin((u / 0.35) * (Math.PI / 2))
+              : Math.cos(((u - 0.35) / 0.65) * (Math.PI / 2));
+            beamFactor = Math.pow(Math.max(0, beamFactor), 0.75);
+            keelRise = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2) * (depth * 0.5) : 0;
+            sheerRise = u > 0.6 ? Math.pow((u - 0.6) / 0.4, 1.8) * (depth * 0.25) : 0;
+          } else {
+            // Modern Streamlined Hull: sharp entry bow, tapered stern
+            beamFactor = u < 0.42
+              ? 0.25 + 0.75 * Math.sin((u / 0.42) * (Math.PI / 2))
+              : Math.pow(Math.cos(((u - 0.42) / 0.58) * (Math.PI / 2)), 0.92);
+            keelRise = u > 0.78 ? Math.pow((u - 0.78) / 0.22, 2.2) * (depth * 0.45) : 0;
+            sheerRise = u > 0.65 ? Math.pow((u - 0.65) / 0.35, 1.7) * (depth * 0.22) : 0;
+          }
+
+          const halfW = (maxBeam * 0.5) * Math.max(0.004, beamFactor);
+          const bottomY = -depth * 0.55 + keelRise;
+          const topY = depth * 0.45 + sheerRise;
+
+          for (let j = 0; j <= numProfilePts; j++) {
+            const v = j / numProfilePts; // 0 = port sheer, 0.5 = keel, 1 = starboard sheer
+            const s = (v - 0.5) * 2; // -1 to +1
+            const absS = Math.abs(s);
+
+            let yNorm;
+            if (type === 'traditional') {
+              // Flat-bottomed U-shape
+              yNorm = Math.pow(absS, 2.8);
+            } else if (type === 'vshape') {
+              // Crisp V-deadrise
+              yNorm = Math.pow(absS, 1.15);
+            } else {
+              // Rounded hydro-faired V/parabolic cross-section
+              yNorm = Math.pow(absS, 1.45);
+            }
+
+            const z = s * halfW;
+            const y = bottomY + yNorm * (topY - bottomY);
+
+            positions.push(x, y, z);
+            uvs.push(u * 3, v);
+          }
+        }
+
+        const stride = numProfilePts + 1;
+        for (let i = 0; i < numStations; i++) {
+          for (let j = 0; j < numProfilePts; j++) {
+            const a = i * stride + j;
+            const b = (i + 1) * stride + j;
+            const c = (i + 1) * stride + (j + 1);
+            const d = i * stride + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      // Build Boat 1: Traditional Stitched-Plank Boat (Warm Teak Wood + Internal Ribs + Thwarts)
+      const traditionalBoatGroup = new THREE.Group();
+      const tradHullMat = new THREE.MeshStandardMaterial({
+        map: teakTexture,
+        roughness: 0.62,
+        metalness: 0.08,
+        side: THREE.DoubleSide
+      });
+      const tradHullMesh = new THREE.Mesh(createHullGeometry('traditional', 2.25, 0.72, 0.46), tradHullMat);
+      tradHullMesh.castShadow = true;
+      tradHullMesh.receiveShadow = true;
+      traditionalBoatGroup.add(tradHullMesh);
+
+      // Internal wooden ribs & cross-thwart benches
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0x4a2109, roughness: 0.7 });
+      [-0.65, -0.32, 0, 0.32, 0.65].forEach((rx, idx) => {
+        const w = 0.64 * Math.cos(rx * 1.15);
+        const thwart = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, w), ribMat);
+        thwart.position.set(rx, 0.14, 0);
+        traditionalBoatGroup.add(thwart);
+
+        const rib = new THREE.Mesh(new THREE.TorusGeometry(w * 0.48, 0.018, 6, 16, Math.PI), ribMat);
+        rib.rotation.y = Math.PI / 2;
+        rib.rotation.z = Math.PI;
+        rib.position.set(rx, 0.08, 0);
+        traditionalBoatGroup.add(rib);
+      });
+      // Center towing clevis eye
+      const tradEye = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 16), aluMat);
+      tradEye.position.set(0, 0.22, 0);
+      traditionalBoatGroup.add(tradEye);
+
+      scene.add(traditionalBoatGroup);
+
+      // Build Boat 2: Modern Streamlined Composite Hull (Sleek White Top + Ocean Blue Bootstripe/Bottom)
+      const modernBoatGroup = new THREE.Group();
+      const modHullGeo = createHullGeometry('streamlined', 2.45, 0.56, 0.42);
+      const modHullMat = new THREE.MeshPhysicalMaterial({
+        color: 0xf8fafc,
+        roughness: 0.18,
+        metalness: 0.1,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.12,
+        side: THREE.DoubleSide
+      });
+      const modHullMesh = new THREE.Mesh(modHullGeo, modHullMat);
+      modHullMesh.castShadow = true;
+      modernBoatGroup.add(modHullMesh);
+
+      // Blue hydrodynamic lower hull fairing & streamlined deck cover
+      const modDeck = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 24, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x0284c7, roughness: 0.22, clearcoat: 0.7 })
+      );
+      modDeck.scale.set(1.16, 0.06, 0.26);
+      modDeck.position.set(-0.04, 0.18, 0);
+      modernBoatGroup.add(modDeck);
+
+      // Streamlined cockpit canopy
+      const canopy = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 20, 12),
+        new THREE.MeshPhysicalMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.5, clearcoat: 1 })
+      );
+      canopy.scale.set(0.45, 0.09, 0.16);
+      canopy.position.set(-0.1, 0.23, 0);
+      modernBoatGroup.add(canopy);
+
+      const modEye = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 8, 16), aluMat);
+      modEye.position.set(0.08, 0.24, 0);
+      modernBoatGroup.add(modEye);
+
+      scene.add(modernBoatGroup);
+
+      // --- 7. SCENE 3: 3D HYDRODYNAMIC FORCE VECTORS & BOW WAVE RIPPLES ---
+      const forcesGroup = new THREE.Group();
+      forcesGroup.visible = false;
+      scene.add(forcesGroup);
+
+      function create3DArrow(colorHex, shaftLen = 0.75) {
+        const g = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: colorHex,
+          emissiveIntensity: 0.55,
+          roughness: 0.25
+        });
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, shaftLen, 14), mat);
+        shaft.position.y = shaftLen / 2;
+        g.add(shaft);
+
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 16), mat);
+        head.position.y = shaftLen + 0.1;
+        g.add(head);
+        return g;
+      }
+
+      // 3 Upward Green Buoyancy Arrows beneath hull
+      const buoyancyArrows = [];
+      [-0.55, 0, 0.55].forEach(bx => {
+        const arr = create3DArrow(0x10b981, 0.65);
+        arr.position.set(bx, -0.95, 0);
+        forcesGroup.add(arr);
+        buoyancyArrows.push(arr);
+      });
+
+      // Downward Yellow Stability (Centre of Gravity) Arrow
+      const stabilityArrow = create3DArrow(0xfbbf24, 0.75);
+      stabilityArrow.rotation.z = Math.PI;
+      stabilityArrow.position.set(0, 0.95, 0);
+      forcesGroup.add(stabilityArrow);
+
+      // Opposing Red Horizontal Drag Force Arrow at Bow
+      const dragArrow = create3DArrow(0xef4444, 0.85);
+      dragArrow.rotation.z = Math.PI / 2; // Points left (-X) opposing motion
+      dragArrow.position.set(2.15, 0.02, 0);
+      forcesGroup.add(dragArrow);
+
+      // Animated Expanding Blue Wave Ripples at Bow
+      const waveRipples = [];
+      for (let r = 0; r < 3; r++) {
+        const ringGeo = new THREE.RingGeometry(0.18, 0.23, 32);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.8,
+          side: THREE.DoubleSide
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(1.15, 0.04, 0);
+        forcesGroup.add(ring);
+        waveRipples.push(ring);
+      }
+
+      // --- 8. SCENE 4: HULL CROSS-SECTION & DESIGN EVOLUTION DISPLAY ---
+      const crossSectionGroup = new THREE.Group();
+      crossSectionGroup.position.set(0, 3.85, 0);
+      crossSectionGroup.visible = false;
+      scene.add(crossSectionGroup);
+
+      function createCrossSectionExtrusion(type, colorHex, useTeak = false) {
+        const shape = new THREE.Shape();
+        const halfW = 0.62;
+        const h = 0.52;
+        const pts = 24;
+        for (let i = 0; i <= pts; i++) {
+          const s = (i / pts) * 2 - 1; // -1 to +1
+          const absS = Math.abs(s);
+          let yNorm;
+          if (type === 'traditional') yNorm = Math.pow(absS, 3.0);
+          else if (type === 'vshape') yNorm = Math.pow(absS, 1.1);
+          else yNorm = Math.pow(absS, 1.55) * 0.82;
+
+          const px = s * (type === 'streamlined' ? halfW * 0.85 : halfW);
+          const py = -h * 0.5 + yNorm * h;
+          if (i === 0) shape.moveTo(px, py);
+          else shape.lineTo(px, py);
+        }
+        shape.closePath();
+
+        const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.48,
+          bevelEnabled: true,
+          bevelThickness: 0.025,
+          bevelSize: 0.025,
+          bevelSegments: 3
+        });
+        extrudeGeo.center();
+
+        const mat = useTeak
+          ? new THREE.MeshStandardMaterial({ map: teakTexture, roughness: 0.55 })
+          : new THREE.MeshPhysicalMaterial({
+              color: colorHex,
+              roughness: 0.25,
+              metalness: 0.15,
+              clearcoat: 0.65
+            });
+
+        const mesh = new THREE.Mesh(extrudeGeo, mat);
+        // Add glowing rim outline
+        const edges = new THREE.EdgesGeometry(extrudeGeo, 25);
+        const line = new THREE.LineSegments(
+          edges,
+          new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })
+        );
+        mesh.add(line);
+        return mesh;
+      }
+
+      const csTraditional = createCrossSectionExtrusion('traditional', 0xb45309, true);
+      csTraditional.position.set(-2.1, 0, 0);
+      crossSectionGroup.add(csTraditional);
+
+      const csVShape = createCrossSectionExtrusion('vshape', 0x64748b, false);
+      csVShape.position.set(0, 0, 0);
+      crossSectionGroup.add(csVShape);
+
+      const csStreamlined = createCrossSectionExtrusion('streamlined', 0x0284c7, false);
+      csStreamlined.position.set(2.1, 0, 0);
+      crossSectionGroup.add(csStreamlined);
+
+      // --- 9. SCENE 5: CFD-STYLE FLOW STREAMLINES & PARTICLE TRAILS ---
+      const cfdGroup = new THREE.Group();
+      cfdGroup.visible = false;
+      scene.add(cfdGroup);
+
+      const NUM_CFD_PARTICLES = 150;
+      const cfdParticleGeo = new THREE.SphereGeometry(0.032, 8, 8);
+      const cfdParticles = [];
+
+      for (let i = 0; i < NUM_CFD_PARTICLES; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const mesh = new THREE.Mesh(cfdParticleGeo, mat);
+        cfdGroup.add(mesh);
+        cfdParticles.push({
+          mesh,
+          offsetX: (Math.random() - 0.5) * 4.4,
+          laneZ: (Math.random() - 0.5) * 1.15,
+          laneY: -0.05 - Math.random() * 0.34,
+          phase: Math.random() * Math.PI * 2,
+          speedMult: 0.85 + Math.random() * 0.35
+        });
+      }
+
+      // --- 10. 3D CALLOUT LABELS & SVG LEADER LINES SYSTEM ---
+      const calloutsLayer = document.getElementById('callouts-layer');
+      const leaderSvg = document.getElementById('leader-svg');
+
+      // Reusable pool of DOM badges & SVG lines
+      const badgePool = [];
+      const linePool = [];
+      const dotPool = [];
+      const MAX_CALLOUTS = 8;
+
+      for (let i = 0; i < MAX_CALLOUTS; i++) {
+        const badge = document.createElement('div');
+        badge.className = 'callout-badge';
+        badge.style.opacity = '0';
+        badge.innerHTML = `<span class="dot bg-sky-400"></span><span class="label-text"></span>`;
+        calloutsLayer.appendChild(badge);
+        badgePool.push(badge);
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        line.setAttribute('fill', 'none');
+        line.setAttribute('stroke', 'rgba(56, 189, 248, 0.75)');
+        line.setAttribute('stroke-width', '1.6');
+        line.setAttribute('stroke-dasharray', '4 3');
+        line.style.opacity = '0';
+        leaderSvg.appendChild(line);
+        linePool.push(line);
+
+        const anchorDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        anchorDot.setAttribute('r', '4');
+        anchorDot.setAttribute('fill', '#38bdf8');
+        anchorDot.setAttribute('stroke', '#0f172a');
+        anchorDot.setAttribute('stroke-width', '1.5');
+        anchorDot.style.opacity = '0';
+        leaderSvg.appendChild(anchorDot);
+        dotPool.push(anchorDot);
+      }
+
+      const tempVec = new THREE.Vector3();
+
+      function updateCallouts(calloutSpecs) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        for (let i = 0; i < MAX_CALLOUTS; i++) {
+          const badge = badgePool[i];
+          const line = linePool[i];
+          const dot = dotPool[i];
+
+          if (i >= calloutSpecs.length) {
+            badge.style.opacity = '0';
+            line.style.opacity = '0';
+            dot.style.opacity = '0';
+            continue;
+          }
+
+          const spec = calloutSpecs[i];
+          tempVec.copy(spec.worldPos).project(camera);
+
+          // Check if point is in front of camera
+          if (tempVec.z > 1) {
+            badge.style.opacity = '0';
+            line.style.opacity = '0';
+            dot.style.opacity = '0';
+            continue;
+          }
+
+          const sx = (tempVec.x * 0.5 + 0.5) * w;
+          const sy = (-tempVec.y * 0.5 + 0.5) * h;
+
+          // Offset badge position in screen space so labels never overlap the 3D object
+          const bx = Math.max(115, Math.min(w - 115, sx + (spec.offsetX || 0)));
+          const by = Math.max(92, Math.min(h - 155, sy + (spec.offsetY || -55)));
+
+          badge.style.left = `${bx}px`;
+          badge.style.top = `${by}px`;
+          badge.style.opacity = spec.opacity !== undefined ? String(spec.opacity) : '1';
+          badge.className = `callout-badge ${spec.accentClass || ''}`;
+          badge.querySelector('.dot').style.backgroundColor = spec.dotColor || '#38bdf8';
+          badge.querySelector('.label-text').textContent = spec.text;
+
+          // Elbow leader line
+          const elbowX = sx + (spec.offsetX || 0) * 0.45;
+          const elbowY = by;
+          line.setAttribute('points', `${sx},${sy} ${elbowX},${elbowY} ${bx},${by}`);
+          line.setAttribute('stroke', spec.lineColor || 'rgba(56, 189, 248, 0.78)');
+          line.style.opacity = badge.style.opacity;
+
+          dot.setAttribute('cx', sx);
+          dot.setAttribute('cy', sy);
+          dot.setAttribute('fill', spec.dotColor || '#38bdf8');
+          dot.style.opacity = badge.style.opacity;
+        }
+      }
+
+      // --- 11. ANIMATED WATER SURFACE & WAVE DISTURBANCE ---
+      function updateWaterSurface(timeSec, activeHullX, speedFactor, wakeTurbulence) {
+        const posAttr = waterSurfaceGeo.attributes.position;
+        const arr = posAttr.array;
+
+        for (let i = 0; i < arr.length; i += 3) {
+          const vx = waterBasePositions[i];
+          const vz = waterBasePositions[i + 2];
+
+          // Base ambient capillary ripples
+          let wy =
+            Math.sin(vx * 2.4 + timeSec * 2.5) * 0.014 +
+            Math.cos(vz * 3.2 - timeSec * 2.0) * 0.011;
+
+          // Bow wave & wake disturbance around active towed hull
+          if (speedFactor > 0.01) {
+            const dx = vx - activeHullX;
+            const dist = Math.sqrt(dx * dx + vz * vz);
+            if (dist < 2.6) {
+              const bowWave = Math.sin(dist * 9.0 - timeSec * 8.5) * Math.exp(-dist * 1.35) * 0.036 * speedFactor;
+              wy += bowWave;
+            }
+            // Stern turbulent wake
+            if (dx < -0.7 && dx > -3.2 && Math.abs(vz) < 0.65) {
+              wy += Math.sin(vx * 11 + vz * 13 + timeSec * 12) * 0.022 * wakeTurbulence;
+            }
+          }
+
+          arr[i + 1] = wy;
+        }
+        posAttr.needsUpdate = true;
+        waterSurfaceGeo.computeVertexNormals();
+      }
+
+      // --- 12. CAMERA INTERPOLATION HELPER ---
+      const desiredCamPos = new THREE.Vector3();
+      const desiredLookAt = new THREE.Vector3();
+
+      function applyCameraChoreography(posArr, lookArr, lerpAlpha = 0.075) {
+        if (manualCameraOverride) return;
+        desiredCamPos.set(posArr[0], posArr[1], posArr[2]);
+        desiredLookAt.set(lookArr[0], lookArr[1], lookArr[2]);
+        camera.position.lerp(desiredCamPos, lerpAlpha);
+        controls.target.lerp(desiredLookAt, lerpAlpha);
+      }
+
+      // --- 13. MAIN SCENE CHOREOGRAPHY & FRAME UPDATE ---
+      const telemetryHud = document.getElementById('telemetry-hud');
+      const scene6Banner = document.getElementById('scene6-banner');
+
+      function updatePresentationState(t, elapsedWallSec) {
+        // Determine active scene
+        let activeScene = SCENES[0];
+        for (let s of SCENES) {
+          if (t >= s.start && t < s.end) {
+            activeScene = s;
+            break;
+          }
+        }
+        if (t >= TOTAL_DURATION) activeScene = SCENES[5];
+
+        // Update UI Header & Subtitle
+        document.getElementById('scene-badge').textContent = activeScene.badge;
+        document.getElementById('subtitle-scene-title').textContent = activeScene.title;
+        document.getElementById('subtitle-text').textContent = activeScene.subtitle;
+
+        const mins = Math.floor(t / 60);
+        const secs = Math.floor(t % 60);
+        const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        document.getElementById('subtitle-timer').textContent = `${timeStr} / 01:12`;
+        document.getElementById('time-current').textContent = timeStr;
+        document.getElementById('timeline-scrubber').value = t.toFixed(2);
+
+        // Highlight active scene pill
+        document.querySelectorAll('.scene-btn').forEach((btn, idx) => {
+          if (idx === activeScene.id) {
+            btn.className = 'scene-btn text-[11px] font-bold py-1.5 px-2 rounded-lg bg-sky-500/30 text-sky-200 border border-sky-400/70 truncate transition cursor-pointer shadow-sm';
+          } else {
+            btn.className = 'scene-btn text-[11px] font-semibold py-1.5 px-2 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 truncate transition cursor-pointer';
+          }
+        });
+
+        // Reset dynamic visibilities
+        forcesGroup.visible = false;
+        crossSectionGroup.visible = false;
+        cfdGroup.visible = false;
+        telemetryHud.style.opacity = '0';
+        telemetryHud.style.transform = 'translateX(24px)';
+        scene6Banner.style.opacity = '0';
+        scene6Banner.style.transform = 'translateX(-24px)';
+
+        // Gentle hydrostatic pitch/heave bobbing
+        const bobY = Math.sin(elapsedWallSec * 2.2) * 0.015;
+        const bobPitch = Math.cos(elapsedWallSec * 1.8) * 0.018;
+
+        let activeHullX = 0;
+        let towSpeed = 0;
+        let wakeTurb = 0;
+        let callouts = [];
+
+        // =========================================================================
+        // SCENE 1 (0s – 10s): TITLE & OVERVIEW (360° Orbit around Full Test-Tank)
+        // =========================================================================
+        if (activeScene.id === 0) {
+          const p = (t - 0) / 10;
+          const angle = -0.55 + p * Math.PI * 1.45;
+          const radius = 10.6;
+          applyCameraChoreography(
+            [Math.sin(angle) * radius, 4.35 + Math.sin(p * Math.PI) * 0.6, Math.cos(angle) * radius],
+            [0, 1.75, 0],
+            0.08
+          );
+
+          // Both hulls displayed inside the tank for overview
+          traditionalBoatGroup.visible = true;
+          traditionalBoatGroup.position.set(-1.65, WATER_LEVEL - 0.04 + bobY, 0);
+          traditionalBoatGroup.rotation.set(0, 0, bobPitch);
+
+          modernBoatGroup.visible = true;
+          modernBoatGroup.position.set(1.55, WATER_LEVEL - 0.05 - bobY, 0);
+          modernBoatGroup.rotation.set(0, 0, -bobPitch);
+
+          // Carriage smoothly glides gently at center
+          const cx = Math.sin(p * Math.PI * 2) * 0.85;
+          carriageGroup.position.x = cx;
+          leadScrew.rotation.x += 0.05;
+          loadCellMat.emissive.setHex(0xd97706);
+          carriageLedMat.color.setHex(0x38bdf8);
+          carriageLedMat.emissive.setHex(0x38bdf8);
+
+          activeHullX = 1.55;
+          towSpeed = 0.35;
+
+          callouts = [
+            {
+              worldPos: new THREE.Vector3(-1.65, WATER_LEVEL + 0.35, 0),
+              text: 'IKS: Indian Knowledge Systems (Traditional Hull)',
+              offsetX: -75,
+              offsetY: -78,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.8)'
+            },
+            {
+              worldPos: new THREE.Vector3(0, 1.15, TANK_WIDTH / 2),
+              text: 'Hydrodynamic Test-Tank (Working Model)',
+              offsetX: 0,
+              offsetY: 58,
+              dotColor: '#38bdf8'
+            },
+            {
+              worldPos: new THREE.Vector3(cx, RAIL_Y + 0.35, 0),
+              text: 'Towing Carriage (Variable Speed)',
+              offsetX: 85,
+              offsetY: -65,
+              dotColor: '#38bdf8'
+            },
+            {
+              worldPos: new THREE.Vector3(cx, RAIL_Y - 0.22, 0),
+              text: 'Load Cell (Drag Force Sensor)',
+              offsetX: -95,
+              offsetY: -45,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.8)'
+            }
+          ];
+        }
+
+        // =========================================================================
+        // SCENE 2 (10s – 20s): JOURNEY THROUGH TIME — INDIAN MARITIME HERITAGE
+        // =========================================================================
+        else if (activeScene.id === 1) {
+          const p = (t - 10) / 10;
+          applyCameraChoreography(
+            [-1.55 + p * 0.6, 2.75, 4.35 - p * 0.45],
+            [-1.35, 1.95, 0],
+            0.07
+          );
+
+          traditionalBoatGroup.visible = true;
+          traditionalBoatGroup.position.set(-1.45, WATER_LEVEL - 0.03 + bobY, 0);
+          traditionalBoatGroup.rotation.set(0, Math.sin(p * Math.PI) * 0.14, bobPitch);
+
+          modernBoatGroup.visible = true;
+          modernBoatGroup.position.set(2.35, WATER_LEVEL - 0.05, 0);
+
+          carriageGroup.position.x = -1.45;
+          activeHullX = -1.45;
+          towSpeed = 0.15;
+
+          // Sequential holographic timeline markers appearing beside the boat
+          const allHeritageCallouts = [
+            {
+              appearAt: 0.0,
+              worldPos: new THREE.Vector3(-2.45, 2.55, -0.35),
+              text: '1. Lothal Dockyard (c. 2400 BCE)',
+              offsetX: -55,
+              offsetY: -55,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.85)'
+            },
+            {
+              appearAt: 0.22,
+              worldPos: new THREE.Vector3(-1.85, 2.15, 0.25),
+              text: '2. Vedic & Sangam Era Vessels',
+              offsetX: -65,
+              offsetY: 48,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.85)'
+            },
+            {
+              appearAt: 0.45,
+              worldPos: new THREE.Vector3(-1.15, WATER_LEVEL + 0.12, 0.32),
+              text: '3. Stitched-Plank Construction (Natural Materials)',
+              offsetX: 60,
+              offsetY: -62,
+              accentClass: 'accent-amber',
+              dotColor: '#fb923c',
+              lineColor: 'rgba(251, 146, 60, 0.85)'
+            },
+            {
+              appearAt: 0.68,
+              worldPos: new THREE.Vector3(2.15, WATER_LEVEL + 0.18, 0),
+              text: '4. Modern Smart Marine Engineering',
+              offsetX: 45,
+              offsetY: -52,
+              dotColor: '#38bdf8'
+            }
+          ];
+
+          callouts = allHeritageCallouts
+            .filter(c => p >= c.appearAt)
+            .map(c => ({
+              ...c,
+              opacity: Math.min(1, (p - c.appearAt) * 6)
+            }));
+        }
+
+        // =========================================================================
+        // SCENE 3 (20s – 32s): SCIENTIFIC PRINCIPLES IN ACTION
+        // =========================================================================
+        else if (activeScene.id === 2) {
+          const p = (t - 20) / 12;
+          // Side cutaway view at water level
+          applyCameraChoreography(
+            [0.15, 1.95, 4.85],
+            [0.15, 1.78, 0],
+            0.08
+          );
+
+          traditionalBoatGroup.visible = false;
+          modernBoatGroup.visible = true;
+          modernBoatGroup.position.set(0, WATER_LEVEL - 0.04 + bobY, 0);
+          modernBoatGroup.rotation.set(0, 0, bobPitch * 0.7);
+          carriageGroup.position.x = 0.08;
+
+          forcesGroup.visible = true;
+          forcesGroup.position.set(0, WATER_LEVEL, 0);
+
+          // Animate pulsing 3D force arrows
+          const pulse = 1 + Math.sin(elapsedWallSec * 5) * 0.12;
+          buoyancyArrows.forEach((arr, idx) => {
+            arr.position.y = -0.95 + Math.sin(elapsedWallSec * 4 + idx) * 0.06;
+            arr.scale.set(1, pulse, 1);
+          });
+          stabilityArrow.position.y = 0.92 - Math.sin(elapsedWallSec * 4) * 0.05;
+          dragArrow.position.x = 2.15 - Math.sin(elapsedWallSec * 5) * 0.08;
+
+          // Animate expanding bow wave ripples
+          waveRipples.forEach((ring, idx) => {
+            const cycle = (elapsedWallSec * 0.85 + idx * 0.33) % 1;
+            const s = 0.6 + cycle * 2.8;
+            ring.scale.set(s, s, 1);
+            ring.material.opacity = (1 - cycle) * 0.85;
+          });
+
+          activeHullX = 0;
+          towSpeed = 0.65;
+
+          callouts = [
+            {
+              worldPos: new THREE.Vector3(0, WATER_LEVEL - 0.75, 0),
+              text: "Buoyancy (Archimedes' Principle)",
+              offsetX: -75,
+              offsetY: 58,
+              accentClass: 'accent-green',
+              dotColor: '#10b981',
+              lineColor: 'rgba(16, 185, 129, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(0, WATER_LEVEL + 0.75, 0),
+              text: 'Stability (Centre of Gravity)',
+              offsetX: -75,
+              offsetY: -62,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(1.85, WATER_LEVEL + 0.05, 0),
+              text: 'Drag Force (Water Resistance)',
+              offsetX: 70,
+              offsetY: -58,
+              accentClass: 'accent-red',
+              dotColor: '#ef4444',
+              lineColor: 'rgba(239, 68, 68, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(1.25, WATER_LEVEL + 0.03, 0.35),
+              text: 'Wave Formation (Water Disturbance)',
+              offsetX: 75,
+              offsetY: 55,
+              dotColor: '#38bdf8'
+            }
+          ];
+        }
+
+        // =========================================================================
+        // SCENE 4 (32s – 44s): HULL CROSS-SECTION & DESIGN EVOLUTION
+        // =========================================================================
+        else if (activeScene.id === 3) {
+          const p = (t - 32) / 12;
+          // Front-elevated view highlighting the 3 evolving hull cross-sections
+          applyCameraChoreography(
+            [0, 4.15, 5.75],
+            [0, 3.65, 0],
+            0.075
+          );
+
+          traditionalBoatGroup.visible = true;
+          traditionalBoatGroup.position.set(-1.65, WATER_LEVEL - 0.04, 0);
+          modernBoatGroup.visible = true;
+          modernBoatGroup.position.set(1.65, WATER_LEVEL - 0.05, 0);
+
+          crossSectionGroup.visible = true;
+          // Smoothly rotate & gently float the 3 cross-sections side by side
+          const rotY = Math.sin(elapsedWallSec * 1.4) * 0.45;
+          csTraditional.rotation.y = rotY;
+          csVShape.rotation.y = rotY;
+          csStreamlined.rotation.y = rotY;
+
+          csTraditional.position.y = Math.sin(elapsedWallSec * 2.2) * 0.06;
+          csVShape.position.y = Math.sin(elapsedWallSec * 2.2 + 1) * 0.06;
+          csStreamlined.position.y = Math.sin(elapsedWallSec * 2.2 + 2) * 0.06;
+
+          callouts = [
+            {
+              worldPos: new THREE.Vector3(-2.1, 4.2, 0),
+              text: '1. Traditional (U-shaped • Bluff Profile)',
+              offsetX: -45,
+              offsetY: -55,
+              accentClass: 'accent-amber',
+              dotColor: '#fb923c',
+              lineColor: 'rgba(251, 146, 60, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(0, 4.2, 0),
+              text: '2. V-shaped (Reduced Drag)',
+              offsetX: 0,
+              offsetY: -78,
+              dotColor: '#94a3b8',
+              lineColor: 'rgba(148, 163, 184, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(2.1, 4.2, 0),
+              text: '3. Streamlined (High Speed & Efficiency)',
+              offsetX: 45,
+              offsetY: -55,
+              accentClass: 'accent-green',
+              dotColor: '#10b981',
+              lineColor: 'rgba(16, 185, 129, 0.85)'
+            }
+          ];
+        }
+
+        // =========================================================================
+        // SCENE 5 (44s – 60s): LIVE HYDRODYNAMIC TOWING TEST & FLOW COMPARISON
+        // =========================================================================
+        else if (activeScene.id === 4) {
+          const p = (t - 44) / 16; // 0.0 to 1.0 over 16 seconds
+          const isRunA = p < 0.5; // First 8s: Traditional Hull; Next 8s: Modern Streamlined Hull
+          const runProgress = isRunA ? p * 2 : (p - 0.5) * 2;
+
+          // Carriage travels from left (-2.35) to right (+2.35) at steady 0.10 m/s
+          const towX = -2.35 + runProgress * 4.7;
+          carriageGroup.position.x = towX;
+          leadScrew.rotation.x += 0.14;
+          activeHullX = towX;
+          towSpeed = 1.0;
+
+          // Show Live Digital Telemetry HUD
+          telemetryHud.style.opacity = '1';
+          telemetryHud.style.transform = 'translateX(0)';
+
+          const runIndicator = document.getElementById('run-indicator');
+          const telemetryLed = document.getElementById('telemetry-led');
+          const hudDragCard = document.getElementById('hud-drag-card');
+          const hudDrag = document.getElementById('hud-drag');
+          const hudFlowRegime = document.getElementById('hud-flow-regime');
+
+          if (isRunA) {
+            // RUN A: Traditional Hull (0.36 N Drag, Turbulent Red/Orange Wake)
+            traditionalBoatGroup.visible = true;
+            traditionalBoatGroup.position.set(towX, WATER_LEVEL - 0.04 + bobY, 0);
+            traditionalBoatGroup.rotation.set(0, 0, -0.025); // Slight bow-up trim under drag
+            modernBoatGroup.visible = false;
+
+            loadCellMat.color.setHex(0xf97316);
+            loadCellMat.emissive.setHex(0xea580c);
+            carriageLedMat.color.setHex(0xf97316);
+            carriageLedMat.emissive.setHex(0xf97316);
+            wakeTurb = 1.0;
+
+            runIndicator.textContent = 'RUN A: TRADITIONAL HULL';
+            runIndicator.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-400/40';
+            telemetryLed.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]';
+            hudDragCard.className = 'bg-slate-900/80 border border-amber-500/50 rounded-xl p-2.5';
+            hudDrag.className = 'mono-num text-lg font-bold text-amber-400 mt-0.5';
+            hudDrag.innerHTML = `0.36 <span class="text-xs font-normal text-slate-400">N</span>`;
+            hudFlowRegime.textContent = 'Turbulent Wake';
+            hudFlowRegime.className = 'text-amber-300';
+          } else {
+            // RUN B: Modern Streamlined Hull (0.22 N Drag, Smooth Laminar Cyan-Green Flow)
+            traditionalBoatGroup.visible = false;
+            modernBoatGroup.visible = true;
+            modernBoatGroup.position.set(towX - 0.08, WATER_LEVEL - 0.05 + bobY * 0.5, 0);
+            modernBoatGroup.rotation.set(0, 0, 0);
+            modernBoatGroup.visible = true;
+
+            loadCellMat.color.setHex(0x10b981);
+            loadCellMat.emissive.setHex(0x059669);
+            carriageLedMat.color.setHex(0x10b981);
+            carriageLedMat.emissive.setHex(0x10b981);
+            wakeTurb = 0.18;
+
+            runIndicator.textContent = 'RUN B: STREAMLINED HULL';
+            runIndicator.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/40';
+            telemetryLed.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#10b981]';
+            hudDragCard.className = 'bg-slate-900/80 border border-emerald-500/50 rounded-xl p-2.5';
+            hudDrag.className = 'mono-num text-lg font-bold text-emerald-400 mt-0.5';
+            hudDrag.innerHTML = `0.22 <span class="text-xs font-normal text-slate-400">N</span>`;
+            hudFlowRegime.textContent = 'Laminar Smooth Flow';
+            hudFlowRegime.className = 'text-emerald-300';
+          }
+
+          // Camera tracks along with the towed hull
+          applyCameraChoreography(
+            [towX * 0.75 - 0.4, 2.55, 5.15],
+            [towX * 0.85, 1.95, 0],
+            0.09
+          );
+
+          // Animate CFD Flow Streamline Particles around the active hull
+          cfdGroup.visible = true;
+          cfdParticles.forEach(pt => {
+            pt.offsetX -= 0.065 * pt.speedMult;
+            if (pt.offsetX < -2.3) pt.offsetX = 2.1;
+
+            const worldX = towX + pt.offsetX;
+            const halfLen = isRunA ? 1.12 : 1.22;
+            const halfBeam = isRunA ? 0.38 : 0.29;
+
+            let worldZ = pt.laneZ;
+            let worldY = WATER_LEVEL + pt.laneY;
+
+            // Deflect streamline around hull envelope
+            if (Math.abs(pt.offsetX) < halfLen) {
+              const normX = pt.offsetX / halfLen;
+              const hullWidthAtX = halfBeam * Math.sqrt(Math.max(0, 1 - normX * normX));
+              const signZ = worldZ >= 0 ? 1 : -1;
+              if (Math.abs(worldZ) < hullWidthAtX + 0.08) {
+                worldZ = signZ * (hullWidthAtX + 0.08 + Math.abs(pt.laneZ) * 0.35);
+              }
+            }
+
+            if (isRunA) {
+              // Turbulent vortex shedding behind Traditional stern
+              if (pt.offsetX < -halfLen * 0.75) {
+                const wakeDist = Math.abs(pt.offsetX + halfLen * 0.75);
+                worldZ += Math.sin(elapsedWallSec * 14 + pt.phase + wakeDist * 5) * 0.24;
+                worldY += Math.cos(elapsedWallSec * 12 + pt.phase) * 0.11;
+                pt.mesh.material.color.setHex(wakeDist > 0.4 ? 0xef4444 : 0xf97316);
+              } else {
+                pt.mesh.material.color.setHex(0xfbbf24);
+              }
+            } else {
+              // Smooth laminar streamlines hugging Streamlined hull
+              pt.mesh.material.color.setHex(pt.offsetX < -halfLen ? 0x10b981 : 0x38bdf8);
+            }
+
+            pt.mesh.position.set(worldX, worldY, worldZ);
+          });
+
+          callouts = [
+            {
+              worldPos: new THREE.Vector3(towX, RAIL_Y - 0.22, 0),
+              text: isRunA ? 'Load Cell: 0.36 N (Higher Drag)' : 'Load Cell: 0.22 N (39% Less Drag)',
+              offsetX: -65,
+              offsetY: -55,
+              accentClass: isRunA ? 'accent-amber' : 'accent-green',
+              dotColor: isRunA ? '#fb923c' : '#10b981',
+              lineColor: isRunA ? 'rgba(251, 146, 60, 0.85)' : 'rgba(16, 185, 129, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(towX - 1.25, WATER_LEVEL - 0.18, 0.35),
+              text: isRunA ? 'CFD Wake: Turbulent Flow Separation' : 'CFD Flow: Smooth Laminar Streamlines',
+              offsetX: -55,
+              offsetY: 55,
+              accentClass: isRunA ? 'accent-red' : 'accent-green',
+              dotColor: isRunA ? '#ef4444' : '#10b981',
+              lineColor: isRunA ? 'rgba(239, 68, 68, 0.85)' : 'rgba(16, 185, 129, 0.85)'
+            }
+          ];
+        }
+
+        // =========================================================================
+        // SCENE 6 (60s – 72s): MULTIDISCIPLINARY ENGINEERING & NATIONAL RELEVANCE
+        // =========================================================================
+        else {
+          const p = (t - 60) / 12;
+          // Wide isometric hero shot of the complete working model
+          applyCameraChoreography(
+            [4.8 - p * 1.4, 4.75, 10.6],
+            [0, 1.85, 0],
+            0.065
+          );
+
+          traditionalBoatGroup.visible = true;
+          traditionalBoatGroup.position.set(-1.65, WATER_LEVEL - 0.04 + bobY, 0);
+          traditionalBoatGroup.rotation.set(0, 0, bobPitch);
+
+          modernBoatGroup.visible = true;
+          modernBoatGroup.position.set(1.55, WATER_LEVEL - 0.05 - bobY, 0);
+          modernBoatGroup.rotation.set(0, 0, -bobPitch);
+
+          carriageGroup.position.x = 0.35;
+          loadCellMat.color.setHex(0xfbbf24);
+          loadCellMat.emissive.setHex(0xd97706);
+          carriageLedMat.color.setHex(0x10b981);
+          carriageLedMat.emissive.setHex(0x10b981);
+
+          scene6Banner.style.opacity = '1';
+          scene6Banner.style.transform = 'translateX(0)';
+
+          activeHullX = 1.55;
+          towSpeed = 0.25;
+
+          callouts = [
+            {
+              worldPos: new THREE.Vector3(TANK_LENGTH / 2 - 0.15, RAIL_Y + 0.2, -TANK_WIDTH / 2 + 0.12),
+              text: 'Mechanical: Towing Mechanism',
+              offsetX: 65,
+              offsetY: -55,
+              dotColor: '#38bdf8'
+            },
+            {
+              worldPos: new THREE.Vector3(0.35, RAIL_Y + 0.2, 0),
+              text: 'Electrical & Electronics: Motor Control & Load Cell',
+              offsetX: -35,
+              offsetY: -78,
+              accentClass: 'accent-gold',
+              dotColor: '#fbbf24',
+              lineColor: 'rgba(251, 191, 36, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(1.55, WATER_LEVEL - 0.15, 0.35),
+              text: 'Computer / AI: CFD Flow Analysis',
+              offsetX: 75,
+              offsetY: 55,
+              accentClass: 'accent-green',
+              dotColor: '#10b981',
+              lineColor: 'rgba(16, 185, 129, 0.85)'
+            },
+            {
+              worldPos: new THREE.Vector3(-2.6, 0.55, TANK_WIDTH / 2),
+              text: 'Civil & Marine: Tank & Hull Design',
+              offsetX: -65,
+              offsetY: 55,
+              dotColor: '#38bdf8'
+            }
+          ];
+        }
+
+        updateWaterSurface(elapsedWallSec, activeHullX, towSpeed, wakeTurb);
+        updateCallouts(callouts);
+      }
+
+      // --- 14. UI CONTROLS & KEYBOARD SHORTCUTS ---
+      const btnPlayPause = document.getElementById('btn-play-pause');
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const scrubber = document.getElementById('timeline-scrubber');
+      const btnResetCam = document.getElementById('btn-reset-cam');
+      const btnToggleUi = document.getElementById('btn-toggle-ui');
+      const btnRestoreUi = document.getElementById('btn-restore-ui');
+
+      function setPlayState(playing) {
+        isPlaying = playing;
+        if (isPlaying) {
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+        } else {
+          iconPause.classList.add('hidden');
+          iconPlay.classList.remove('hidden');
+        }
+      }
+
+      btnPlayPause.addEventListener('click', () => {
+        if (currentTime >= TOTAL_DURATION) currentTime = 0;
+        setPlayState(!isPlaying);
+      });
+
+      scrubber.addEventListener('input', (e) => {
+        currentTime = parseFloat(e.target.value);
+        manualCameraOverride = false;
+      });
+
+      document.querySelectorAll('.scene-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-scene'), 10);
+          currentTime = SCENES[idx].start + 0.05;
+          manualCameraOverride = false;
+          setPlayState(true);
+        });
+      });
+
+      btnResetCam.addEventListener('click', () => {
+        manualCameraOverride = false;
+      });
+
+      function toggleRecordingUI() {
+        const hidden = document.body.classList.toggle('ui-hidden');
+        if (hidden) {
+          btnRestoreUi.style.opacity = '0.85';
+          btnRestoreUi.style.pointerEvents = 'auto';
+        } else {
+          btnRestoreUi.style.opacity = '0';
+          btnRestoreUi.style.pointerEvents = 'none';
+        }
+      }
+
+      btnToggleUi.addEventListener('click', toggleRecordingUI);
+      btnRestoreUi.addEventListener('click', toggleRecordingUI);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (currentTime >= TOTAL_DURATION) currentTime = 0;
+          setPlayState(!isPlaying);
+        } else if (e.key === 'h' || e.key === 'H') {
+          toggleRecordingUI();
+        }
+      });
+
+      // Responsive Resize Handler
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // --- 15. MAIN 60FPS ANIMATION LOOP ---
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        if (isPlaying) {
+          currentTime += dt;
+          if (currentTime >= TOTAL_DURATION) {
+            currentTime = 0; // Seamless loop for continuous presentation
+          }
+        }
+
+        updatePresentationState(currentTime, now / 1000);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        lastFrameTime = performance.now();
+        requestAnimationFrame(animate);
+        initQRCodeSystem();
+      };
+
+      // --- 16. SCANNABLE QR CODE GENERATOR & DOWNLOADABLE POSTER CARD ---
+      function initQRCodeSystem() {
+        const qrModal = document.getElementById('qr-modal');
+        const btnOpenQr = document.getElementById('btn-open-qr');
+        const cornerQrWidget = document.getElementById('corner-qr-widget');
+        const cornerQrBox = document.getElementById('corner-qrcode-box');
+        const btnCloseQr = document.getElementById('btn-close-qr');
+        const qrContainer = document.getElementById('qrcode-container');
+        const qrUrlInput = document.getElementById('qr-url-input');
+        const btnCopyUrl = document.getElementById('btn-copy-url');
+        const copyFeedback = document.getElementById('copy-feedback');
+        const btnDownloadQr = document.getElementById('btn-download-qr');
+
+        // Use current live URL (or fallback link if viewed locally)
+        const defaultUrl = window.location.href.startsWith('http')
+          ? window.location.href
+          : 'https://iks-hydrodynamic-test-tank.github.io/3d-model/';
+        qrUrlInput.value = defaultUrl;
+
+        function renderQR(urlText) {
+          const target = urlText || defaultUrl;
+          qrContainer.innerHTML = '';
+          cornerQrBox.innerHTML = '';
+          if (typeof QRCode !== 'undefined') {
+            new QRCode(qrContainer, {
+              text: target,
+              width: 196,
+              height: 196,
+              colorDark: '#09101f',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.H
+            });
+            new QRCode(cornerQrBox, {
+              text: target,
+              width: 76,
+              height: 76,
+              colorDark: '#09101f',
+              colorLight: '#ffffff',
+              correctLevel: QRCode.CorrectLevel.M
+            });
+          }
+        }
+
+        renderQR(defaultUrl);
+
+        qrUrlInput.addEventListener('input', (e) => {
+          const val = e.target.value.trim();
+          if (val.length > 0) renderQR(val);
+        });
+
+        function openQrModal() {
+          qrModal.classList.remove('hidden');
+          qrModal.classList.add('flex');
+        }
+
+        btnOpenQr.addEventListener('click', openQrModal);
+        cornerQrWidget.addEventListener('click', openQrModal);
+
+        btnCloseQr.addEventListener('click', () => {
+          qrModal.classList.add('hidden');
+          qrModal.classList.remove('flex');
+        });
+
+        qrModal.addEventListener('click', (e) => {
+          if (e.target === qrModal) {
+            qrModal.classList.add('hidden');
+            qrModal.classList.remove('flex');
+          }
+        });
+
+        btnCopyUrl.addEventListener('click', () => {
+          qrUrlInput.select();
+          qrUrlInput.setSelectionRange(0, 99999);
+          document.execCommand('copy');
+          copyFeedback.classList.remove('hidden');
+          setTimeout(() => copyFeedback.classList.add('hidden'), 2200);
+        });
+
+        // Export crisp high-DPI printable QR card with title banner for poster pasting
+        btnDownloadQr.addEventListener('click', () => {
+          const qrCanvas = qrContainer.querySelector('canvas');
+          if (!qrCanvas) return;
+
+          const exportCanvas = document.createElement('canvas');
+          exportCanvas.width = 480;
+          exportCanvas.height = 580;
+          const ctx = exportCanvas.getContext('2d');
+
+          // Card background
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, 480, 580);
+
+          // Border frame
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 10;
+          ctx.strokeRect(14, 14, 452, 552);
+
+          // Top header strip
+          ctx.fillStyle = '#09101f';
+          ctx.fillRect(28, 28, 424, 68);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 16px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('IKS • INDIAN KNOWLEDGE SYSTEMS', 240, 56);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 13px Inter, sans-serif';
+          ctx.fillText('Hydrodynamic Test-Tank 3D Working Model', 240, 78);
+
+          // Draw QR Code centered
+          ctx.drawImage(qrCanvas, 90, 120, 300, 300);
+
+          // Bottom scan instructions
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 20px Inter, sans-serif';
+          ctx.fillText('SCAN TO VIEW 3D SIMULATION', 240, 468);
+          ctx.fillStyle = '#475569';
+          ctx.font = '500 14px Inter, sans-serif';
+          ctx.fillText('Point phone camera to launch interactive 3D presentation', 240, 498);
+
+          const link = document.createElement('a');
+          link.download = 'IKS-Hydrodynamic-Test-Tank-QR.png';
+          link.href = exportCanvas.toDataURL('image/png');
+          link.click();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
